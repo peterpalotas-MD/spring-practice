@@ -195,6 +195,58 @@ client.get().uri("/").exchangeSuccessfully()
 }
 ```
 
+## Grouping endpoints
+
+```java
+@RestController
+@RequestMapping("/hello")
+public class HelloController {
+
+    @GetMapping
+    public String index() {
+        return "Greetings from Spring Boot!";
+    }
+
+    @GetMapping("/about")
+    public String about() {
+        return "About this app";
+    }
+}
+```
+
+This gives:
+
+* /hello
+* /hello/about
 
 
+# Serving real HTML pages
+
+This program doesn't yet serve real HTML pages,
+
+
+In Spring Boot, how a request is handled depends on the controller type.
+
+- `@RestController` is used for REST endpoints.  
+  It returns data directly in the HTTP response (such as plain text or JSON). Spring does **not** look for an HTML file.
+
+- `@Controller` is used for real web pages.  
+  It returns a **view name**, which Spring resolves to an HTML template (for example `about.html`).
+
+In short:  
+`@RestController` → returns data  
+`@Controller` → returns HTML pages
+
+```java
+
+@Controller
+public class PageController {
+
+    @GetMapping("/about")
+    public String about() {
+        return "about";
+    }
+}
+
+```
 
