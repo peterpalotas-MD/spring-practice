@@ -108,7 +108,7 @@ The `main()` method uses Spring Boot’s `SpringApplication.run()` method to lau
 There is also a `CommandLineRunner` method marked as a `@Bean`, and this runs on startup. It retrieves all the beans that were created by your application or that were automatically added by Spring Boot. It sorts them and prints them out.
 
 
-
+*A bean is an object that is instantiated, assembled, and otherwise managed by a Spring IoC container*
 ### Also create a basic controller:
 
 ```java
@@ -130,8 +130,70 @@ public class HelloController {
 
 The class is flagged as a `@RestController`, meaning it is ready for use by Spring MVC to handle web requests. `@GetMapping` maps `/` to the `index()` method. When invoked from a browser or by using curl on the command line, the method returns pure text. That is because `@RestController` combines @Controller and `@ResponseBody`, two annotations that results in web requests returning data rather than a view.
 
+### Unit tests
 
+You will want to add a test for the endpoint you added. Spring Boot provides a test starter for all technologies that it supports.
 
+If you use Gradle, add the following dependency to your build.gradle(.kts) file:
+
+```
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+
+}
+```
+
+Now write a simple unit test that mocks the servlet request and response through your endpoint, as the following listing shows:
+
+```java
+package app;
+
+import static org.hamcrest.Matchers.equalTo;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+public class HelloControllerTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    public void getHello() throws Exception {
+        mvc.perform(get("/").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().string(equalTo("Greetings from Spring Boot!")));
+    }
+}
+```
+`MockMvc` comes from Spring Test and lets you, through a set of convenient builder classes, send HTTP requests into the DispatcherServlet and make assertions about the result. Note the use of `@AutoConfigureMockMvc` and `@SpringBootTest` to inject a `MockMvc` instance. Having used `@SpringBootTest`, we are asking for the whole application context to be created. In either case, Spring Boot automatically tries to locate the main application class of your application, but you can override it or narrow it down if you want to build something different.
+
+As well as mocking the HTTP request cycle, you can also use Spring Boot to write a simple full-stack integration test. For example, instead of (or as well as) the mock test shown earlier, we could create the following test:
+```java
+public class HelloControllerIntegrationTest {
+
+@Autowired
+private RestTestClient client;
+
+@Test
+public void getHello() {
+client.get().uri("/").exchangeSuccessfully()
+.expectBody(String.class)
+.isEqualTo("Greetings from Spring Boot!");
+}
+}
+```
 
 
 
